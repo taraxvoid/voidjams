@@ -1,10 +1,9 @@
 """Score candidate spans: ensemble, unique per track, random, and whole samples."""
 
-import csv
 import math
 import random
 from collections import defaultdict
-from dataclasses import asdict, dataclass, fields
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -232,7 +231,6 @@ def run(project: Path, config: Config, out: Path, say=print) -> list[Candidate]:
         seconds = sf.info(paths[key]).duration
         track = paths[key].name.split(" ")[0]
         result.append(Candidate("sample", -1, track, 0.0, seconds, 0.0, None, None, key))
-    write(result, out / "candidates.csv")
     return result
 
 
@@ -240,32 +238,6 @@ def clock(seconds: float) -> str:
     minutes, rest = divmod(int(seconds), 60)
     hours, minutes = divmod(minutes, 60)
     return f"{hours}:{minutes:02d}:{rest:02d}"
-
-
-def write(candidates: list[Candidate], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(
-            handle, ["number", *(f.name for f in fields(Candidate))]
-        )
-        writer.writeheader()
-        for number, item in enumerate(candidates, 1):
-            writer.writerow({"number": number, **asdict(item)})
-
-
-def read(path: Path) -> dict[int, Candidate]:
-    if not path.exists():
-        raise SystemExit(f"no candidates at {path}, run mine detect first")
-    with path.open(newline="") as handle:
-        return {
-            int(row["number"]): Candidate(
-                row["category"], int(row["take"]), row["track"], float(row["start"]),
-                float(row["end"]), float(row["score"]),
-                float(row["bpm"]) if row["bpm"] else None, row["bpm_source"] or None,
-                row["files"],
-            )
-            for row in csv.DictReader(handle)
-        }
 
 
 def describe(number: int, item: Candidate) -> str:

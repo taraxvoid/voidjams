@@ -2,7 +2,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from mine import config, detect, inventory, play
+from mine import config, detect, inventory, play, store
 
 
 def main() -> None:
@@ -31,13 +31,15 @@ def main() -> None:
     elif args.command == "detect":
         path = args.config or (Path("mine.toml") if Path("mine.toml").exists() else None)
         found = detect.run(args.project, config.load(path), args.out)
+        database = args.out / store.FILENAME
+        store.save(database, args.project, found)
         for number, item in enumerate(found, 1):
             print(detect.describe(number, item))
         counts = Counter(c.category for c in found)
         print(", ".join(f"{n} {name}" for name, n in counts.items()))
-        print(f"written to {args.out / 'candidates.csv'}")
+        print(f"written to {database}")
     else:
-        found = detect.read(args.out / "candidates.csv")
+        found = store.load(args.out / store.FILENAME, args.project)
         if args.numbers:
             missing = [n for n in args.numbers if n not in found]
             if missing:

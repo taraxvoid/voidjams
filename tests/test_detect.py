@@ -48,7 +48,6 @@ def test_planted_one_off_surfaces_first(tmp_path):
     unique = [c for c in found if c.category == "unique"]
     assert unique[0].start < 116 and unique[0].end > 100
     assert sum(c.category == "random" for c in found) == 2
-    assert detect.read(tmp_path / "out" / "candidates.csv")[1] == found[0]
 
 
 def test_preview_is_level_matched_and_source_untouched(tmp_path):

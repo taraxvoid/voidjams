@@ -19,7 +19,9 @@ uv run mine inventory "path/to/Live Project"
 ```
 
 Find candidate clips. Settings come from `mine.toml` if present (see
-`mine.example.toml`). Features and `candidates.csv` are written to `.mine/`.
+`mine.example.toml`). Clips go into one SQLite file, `.mine/mine.db`, and cached
+features into `.mine/features`. Running it again replaces the numbered list but
+keeps every clip and its ID.
 
 ```
 uv run mine detect "path/to/Live Project"
