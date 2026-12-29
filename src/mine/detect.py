@@ -104,19 +104,27 @@ def analyse(
         for track, found in tracks.items():
             levels[track].append(found.db)
     limit = thresholds(levels, config)
+    # One column layout for every take, so ensemble vectors can be compared.
+    names_in_any_take = sorted(levels)
 
+    width = next(f.vectors.shape[1] for t in data.values() for f in t.values())
     solo: dict[str, list[tuple[Window, np.ndarray]]] = defaultdict(list)
     ensemble: list[tuple[Window, list[str], np.ndarray]] = []
     for window in windows:
         playing = []
         parts = []
-        for track, found in sorted(data[window.take].items()):
+        for track in names_in_any_take:
+            found = data[window.take].get(track)
+            # A file that stops inside the window cannot take part in it.
+            if found is None or len(found.db) < int(window.end):
+                parts.append(np.zeros(width))
+                continue
             rows = _rows(window)
             db = found.db[rows]
             vectors = found.vectors[rows]
             active = np.mean(db > limit[track]) if len(db) else 0.0
             on = active >= 0.5
-            parts.append(vectors.mean(axis=0) if on else np.zeros(vectors.shape[1]))
+            parts.append(vectors.mean(axis=0) if on else np.zeros(width))
             if on:
                 playing.append(track)
             # A clip on its own needs more sound in it than a part of a mix does.
@@ -177,11 +185,18 @@ def run(project: Path, config: Config, out: Path, say=print) -> list[Candidate]:
     sets = list(project.glob("*.als"))
     if len(sets) != 1:
         raise SystemExit(f"expected one .als in {project}, found {len(sets)}")
-    paths = {p.name: p for p in project.rglob("*.wav") if not p.name.startswith("._")}
+    paths = inventory.audio_files(project)
+    samples = []
+    for wanted in config.samples:
+        matches = [k for k, p in paths.items() if wanted in (k, p.name)]
+        if len(matches) != 1:
+            raise SystemExit(f"sample {wanted!r} matches {len(matches)} files in {project}")
+        samples += matches
     takes: dict[int, dict[str, str]] = defaultdict(dict)
-    for name, (scene, track) in inventory.scenes(sets[0]).items():
-        if track not in config.exclude and name in paths and name not in config.samples:
-            takes[scene][track] = name
+    for key, placements in inventory.scenes(sets[0]).items():
+        for scene, track in placements:
+            if track not in config.exclude and key in paths and key not in samples:
+                takes[scene][track] = key
     takes = {
         scene: tracks
         for scene, tracks in takes.items()
@@ -210,14 +225,13 @@ def run(project: Path, config: Config, out: Path, say=print) -> list[Candidate]:
             for span in grid.spans(segments, config.bars, config.fallback_seconds)
         ]
 
+    if not data:
+        raise SystemExit(f"no take of at least {MIN_TAKE_SECONDS} s found in {sets[0].name}")
     result = analyse(windows, data, takes, config)
-    for name in config.samples:
-        if name not in paths:
-            raise SystemExit(f"sample not found in {project}: {name}")
-        seconds = sf.info(paths[name]).duration
-        result.append(
-            Candidate("sample", -1, name.split(" ")[0], 0.0, seconds, 0.0, None, None, name)
-        )
+    for key in samples:
+        seconds = sf.info(paths[key]).duration
+        track = paths[key].name.split(" ")[0]
+        result.append(Candidate("sample", -1, track, 0.0, seconds, 0.0, None, None, key))
     write(result, out / "candidates.csv")
     return result
 

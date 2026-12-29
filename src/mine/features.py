@@ -8,7 +8,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
-VERSION = 1
+VERSION = 2
 RATE = 24000
 HOP = 512
 N_FFT = 2048
@@ -33,8 +33,8 @@ def _to_rate(samples: np.ndarray, source: int) -> np.ndarray:
     return resample_poly(samples, RATE // divisor, source // divisor).astype("float32")
 
 
-def _block(samples: np.ndarray, lead: int, seconds: int):
-    """Features for `seconds` whole seconds that start `lead` samples in."""
+def _block(samples: np.ndarray, lead: int, start: int, seconds: int):
+    """Features for `seconds` whole seconds from `start`, `lead` samples in."""
     power = np.abs(librosa.stft(samples, n_fft=N_FFT, hop_length=HOP)) ** 2
     mel = librosa.power_to_db(librosa.feature.melspectrogram(S=power, sr=RATE), ref=1.0)
     onset = librosa.onset.onset_strength(S=mel, sr=RATE)
@@ -58,7 +58,11 @@ def _block(samples: np.ndarray, lead: int, seconds: int):
                 ]
             )
         )
-    envelope = onset[frame(0) : frame(seconds)]
+    # Count frames on the file's clock: a block is not a whole number of them,
+    # and rounding each one alone would drift by most of a second per hour.
+    count = round((start + seconds) * FPS) - round(start * FPS)
+    envelope = onset[frame(0) : frame(0) + count]
+    envelope = np.pad(envelope, (0, count - len(envelope)))
     return np.array(db), np.array(vectors), envelope
 
 
@@ -75,7 +79,7 @@ def compute(path: Path) -> Features:
                 (before + seconds + PAD_SECONDS) * source, dtype="float32", always_2d=True
             )
             samples = _to_rate(raw.mean(axis=1), source)
-            parts.append(_block(samples, before * RATE, seconds))
+            parts.append(_block(samples, before * RATE, start, seconds))
     if not parts:
         return Features(np.zeros(0), np.zeros((0, 27)), np.zeros(0))
     db, vectors, onset = (np.concatenate(p) for p in zip(*parts))
@@ -84,7 +88,7 @@ def compute(path: Path) -> Features:
 
 def cached(path: Path, cache: Path) -> Features:
     stat = path.stat()
-    stamp = f"{VERSION}:{stat.st_size}:{stat.st_mtime_ns}"
+    stamp = f"{VERSION}:{path.resolve()}:{stat.st_size}:{stat.st_mtime_ns}"
     target = cache / f"{path.stem}.npz"
     if target.exists():
         with np.load(target) as data:

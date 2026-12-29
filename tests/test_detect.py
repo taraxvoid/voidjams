@@ -1,8 +1,10 @@
 import numpy as np
+import pytest
 import soundfile as sf
 from test_inventory import live_set
 
-from mine import detect, grid, play
+from mine import config as settings
+from mine import detect, features, grid, inventory, play
 from mine.config import Config
 
 RATE = 24000
@@ -53,7 +55,53 @@ def test_preview_is_level_matched_and_source_untouched(tmp_path):
     sf.write(tmp_path / "quiet.wav", tone(220, 2) * 0.05, RATE, subtype="PCM_24")
     before = (tmp_path / "quiet.wav").read_bytes()
 
-    samples, _ = play.mix([tmp_path / "quiet.wav"], 0, 2, {})
+    samples, _ = play.mix([tmp_path / "quiet.wav"], 0, 2)
 
     assert abs(20 * np.log10(np.sqrt(np.mean(samples**2))) + 18) < 0.5
     assert (tmp_path / "quiet.wav").read_bytes() == before
+
+
+def test_onset_clock_does_not_drift_across_blocks(tmp_path):
+    sf.write(tmp_path / "long.wav", np.zeros(RATE * 600), RATE)
+
+    envelope = features.compute(tmp_path / "long.wav").onset
+
+    assert len(envelope) == round(600 * features.FPS)
+
+
+def test_takes_with_different_tracks(tmp_path):
+    for name, freq in [("a", 220), ("b", 330), ("c", 440)]:
+        sf.write(tmp_path / f"{name}.wav", tone(freq, 60), RATE)
+    live_set(tmp_path / "set.als", {"A": ["a.wav", "a.wav"], "B": ["b.wav", None], "C": [None, "c.wav"]})
+    config = Config(min_ensemble_tracks=2, candidates=10)
+
+    found = detect.run(tmp_path, config, tmp_path / "out", say=lambda _: None)
+
+    assert {c.take for c in found if c.category == "ensemble"} == {0, 1}
+    assert [e.scene for e in inventory.scan(tmp_path) if e.name == "a.wav"] == [0, 1]
+
+
+def test_same_name_in_two_folders_stays_distinct(tmp_path):
+    for folder in ("one", "two"):
+        (tmp_path / folder).mkdir()
+        sf.write(tmp_path / folder / "x.wav", tone(220, 1), RATE)
+
+    assert list(inventory.audio_files(tmp_path)) == ["one/x.wav", "two/x.wav"]
+
+
+def test_preview_mixes_mismatched_rates_and_lengths(tmp_path):
+    sf.write(tmp_path / "slow.wav", tone(220, 2), RATE)
+    sf.write(tmp_path / "fast.wav", np.zeros(48000), 48000)
+
+    samples, rate = play.mix([tmp_path / "slow.wav", tmp_path / "fast.wav"], 0, 2)
+
+    assert (rate, len(samples)) == (48000, 96000)
+
+
+def test_bad_settings_are_rejected(tmp_path):
+    (tmp_path / "bad.toml").write_text("fallback_seconds = 0\n")
+
+    with pytest.raises(SystemExit):
+        settings.load(tmp_path / "bad.toml")
+    with pytest.raises(SystemExit):
+        grid.manual_map(np.zeros(int(60 * features.FPS)), [(0, 120), (90, 130)])

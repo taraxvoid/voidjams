@@ -36,10 +36,19 @@ def load_set(als: Path) -> ET.Element:
     return ET.fromstring(gzip.decompress(als.read_bytes()))  # nosec B314
 
 
-def scenes(als: Path) -> dict[str, tuple[int, str]]:
-    """Map audio file name to (scene index, track name) for session-view clips."""
+def audio_files(project: Path) -> dict[str, Path]:
+    """Every audio file, keyed by its path inside the project."""
+    return {
+        path.relative_to(project).as_posix(): path
+        for path in sorted(project.rglob("*"))
+        if path.suffix.lower() in AUDIO_SUFFIXES and not path.name.startswith("._")
+    }
+
+
+def scenes(als: Path) -> dict[str, list[tuple[int, str]]]:
+    """Map a project-relative path to each (scene, track) that plays it."""
     root = load_set(als)
-    found: dict[str, tuple[int, str]] = {}
+    found: dict[str, list[tuple[int, str]]] = defaultdict(list)
     for track in root.find("LiveSet/Tracks"):
         slots = track.find("DeviceChain/MainSequencer/ClipSlotList")
         if slots is None:
@@ -48,7 +57,8 @@ def scenes(als: Path) -> dict[str, tuple[int, str]]:
         for index, slot in enumerate(slots):
             for clip in slot.iter("AudioClip"):
                 path = clip.find("SampleRef/FileRef/RelativePath").get("Value")
-                found[Path(path).name] = (index, name)
+                if (index, name) not in found[path]:
+                    found[path].append((index, name))
     return found
 
 
@@ -69,16 +79,14 @@ def scan(project: Path) -> list[Entry]:
         raise SystemExit(f"more than one .als in {project}, expected at most one")
     placed = scenes(sets[0]) if sets else {}
     entries = []
-    for path in sorted(project.rglob("*")):
-        if path.suffix.lower() not in AUDIO_SUFFIXES or path.name.startswith("._"):
-            continue
+    for key, path in audio_files(project).items():
         info = sf.info(path)
-        scene, track = placed.get(path.name, (None, None))
         peak, hot = levels(path)
-        entries.append(
-            Entry(path.name, track, scene, info.channels, info.samplerate,
-                  info.subtype, info.frames, peak, hot)
-        )
+        for scene, track in placed.get(key) or [(None, None)]:
+            entries.append(
+                Entry(path.name, track, scene, info.channels, info.samplerate,
+                      info.subtype, info.frames, peak, hot)
+            )
     return entries
 
 

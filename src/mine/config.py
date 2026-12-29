@@ -34,4 +34,11 @@ def load(path: Path | None) -> Config:
     unknown = set(data) - {f.name for f in fields(Config)}
     if unknown:
         raise SystemExit(f"unknown settings in {path}: {', '.join(sorted(unknown))}")
-    return Config(**data)
+    config = Config(**data)
+    for name in ("fallback_seconds", "bars", "bpm_min", "candidates"):
+        value = getattr(config, name)
+        if not 0 < value < float("inf"):
+            raise SystemExit(f"{name} must be above zero in {path}")
+    if config.bpm_max < config.bpm_min:
+        raise SystemExit(f"bpm_max is below bpm_min in {path}")
+    return config

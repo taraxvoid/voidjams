@@ -89,6 +89,10 @@ def manual_map(envelope: np.ndarray, rows: list[tuple[float, float]]) -> list[Se
     """Segments from [start second, bpm] rows set by hand."""
     seconds = len(envelope) / FPS
     rows = sorted(rows)
+    if rows and not 0 <= rows[0][0] <= rows[-1][0] < seconds:
+        raise SystemExit(f"tempo rows must start within the {seconds:.0f} s take")
+    if any(bpm <= 0 for _, bpm in rows):
+        raise SystemExit("tempo rows need a bpm above zero")
     segments = []
     if rows and rows[0][0] > 0:
         segments.append(Segment(0.0, rows[0][0], None))
