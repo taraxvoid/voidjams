@@ -38,6 +38,21 @@ uv run mine play "path/to/Live Project" --category unique --track TD3 --limit 5
 Tempo is estimated from the percussion track and can drift from the truth. Set it
 by hand with `tempo` in `mine.toml`.
 
+## Site database
+
+Published clips will live in Cloudflare D1. For now there is only a local copy,
+kept in `site/.cloudflare/state`. It needs no Cloudflare account.
+
+```
+cd site
+bun install
+bun run db:migrate
+bun run db:query "SELECT * FROM clips"
+```
+
+Schema changes go in a new numbered file in `site/migrations`. Unpublished clips
+stay in `.mine/mine.db`.
+
 ## Tests
 
 ```
