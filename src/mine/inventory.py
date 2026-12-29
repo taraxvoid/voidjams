@@ -2,7 +2,7 @@
 
 import gzip
 import math
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,9 +31,14 @@ class Entry:
         return self.frames / self.samplerate
 
 
+def load_set(als: Path) -> ET.Element:
+    """Parse a Live set (gzipped XML). Only meant for your own projects."""
+    return ET.fromstring(gzip.decompress(als.read_bytes()))  # nosec B314
+
+
 def scenes(als: Path) -> dict[str, tuple[int, str]]:
     """Map audio file name to (scene index, track name) for session-view clips."""
-    root = ET.fromstring(gzip.decompress(als.read_bytes()))
+    root = load_set(als)
     found: dict[str, tuple[int, str]] = {}
     for track in root.find("LiveSet/Tracks"):
         slots = track.find("DeviceChain/MainSequencer/ClipSlotList")

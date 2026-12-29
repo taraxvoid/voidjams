@@ -165,7 +165,8 @@ def analyse(
         result += pick(sorted(scored, key=lambda c: -c.score), ensemble_count)
 
     # Drawn without looking at the detector's picks, so the comparison stays fair.
-    rng = random.Random(config.seed)
+    # Seeded so sampling repeats; nothing here is security sensitive.
+    rng = random.Random(config.seed)  # nosec B311
     pool = [candidate("random", w, t, 0.0, [t]) for t, items in sorted(solo.items()) for w, _ in items]
     rng.shuffle(pool)
     result += pick(pool, random_count)

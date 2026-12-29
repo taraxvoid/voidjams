@@ -1,16 +1,15 @@
 """Audition candidates with afplay. Only temporary level-matched copies are made."""
 
-import gzip
 import math
-import subprocess
+import subprocess  # nosec B404
 import tempfile
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
 from mine.detect import Candidate
+from mine.inventory import load_set
 
 TARGET_DB = -18.0
 CEILING_DB = -1.0
@@ -22,7 +21,7 @@ def pans(project: Path) -> dict[str, float]:
     """Pan of each track in the Live set, keyed by the files it holds."""
     result = {}
     for als in project.glob("*.als"):
-        root = ET.fromstring(gzip.decompress(als.read_bytes()))
+        root = load_set(als)
         for track in root.find("LiveSet/Tracks"):
             pan = track.find("DeviceChain/Mixer/Pan/Manual")
             for ref in track.iter("RelativePath"):
@@ -66,4 +65,5 @@ def play(project: Path, items: list[tuple[int, Candidate]], describe) -> None:
                 [paths[n] for n in item.files.split("|")], item.start, item.end, pan
             )
             sf.write(target, samples, rate, subtype="PCM_16")
-            subprocess.run(["afplay", str(target)], check=True)
+            # Fixed program, argument list, and a temp file we just wrote.
+            subprocess.run(["/usr/bin/afplay", str(target)], check=True)  # nosec B603
