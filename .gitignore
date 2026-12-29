@@ -1,3 +1,7 @@
+# raw audio
+input/
+raw/
+
 # Logs
 logs
 *.log
