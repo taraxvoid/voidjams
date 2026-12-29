@@ -163,3 +163,7 @@ vite.config.ts.timestamp-*
 # Python
 __pycache__/
 .venv/
+
+# mine
+mine.toml
+.mine/

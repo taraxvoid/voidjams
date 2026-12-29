@@ -2,7 +2,12 @@
 name = "voidjams-mine"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["numpy", "soundfile"]
+dependencies = [
+    "librosa>=1.0.1",
+    "numpy",
+    "scipy>=1.18.1",
+    "soundfile",
+]
 
 [project.scripts]
 mine = "mine.cli:main"

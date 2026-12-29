@@ -1,0 +1,9 @@
+# Copy to mine.toml (ignored by git) and adjust.
+percussion = ["Digitakt"]
+exclude = ["Vocals"]
+samples = []          # audio file names to offer whole
+candidates = 300
+bars = 8
+min_ensemble_tracks = 4
+# tempo = [[1, 0, 110], [1, 1110, 120]]   # [scene, start second, bpm]
+# thresholds = { Digitakt = -50 }         # dBFS
