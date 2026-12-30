@@ -1,0 +1,12 @@
+{
+  "name": "voidjams-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
+    "db:query": "cf d1 raw 00000000-0000-4000-8000-000000000001 --local --sql"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0"
+  }
+}
