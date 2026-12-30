@@ -113,3 +113,4 @@ Decisions made during milestone 1. Where they differ from the text above, these 
 - **Clip IDs (3.4):** the take is part of the ID, as two takes can share a track and timestamp.
 - **Uploads (8):** section zips are split into parts under the 300 MB upload limit of `cf r2 objects put`.
 - **Votes (7):** votes are saved locally first and should sync to D1 later. The sync design is open.
+- **Vocals (2, 3):** the long vocal tracks are left out of clips and publishing. The short vocal files are individual samples and are kept whole.
