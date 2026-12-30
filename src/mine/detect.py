@@ -167,7 +167,7 @@ def analyse(
         count = max(len(data[w.take]) for w in windows_only)
         scored = [
             candidate("ensemble", w, "", len(names) / count + 0.5 * r / top, names)
-            for (w, names, _), r in zip(ensemble, rarity)
+            for (w, names, _), r in zip(ensemble, rarity, strict=True)
         ]
         result += pick(sorted(scored, key=lambda c: -c.score), ensemble_count)
 

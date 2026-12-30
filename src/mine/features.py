@@ -43,7 +43,9 @@ def _block(samples: np.ndarray, lead: int, start: int, seconds: int):
     centroid = librosa.feature.spectral_centroid(S=np.sqrt(power), sr=RATE)
     peaks = librosa.onset.onset_detect(onset_envelope=onset, sr=RATE, hop_length=HOP)
 
-    frame = lambda second: int(round((lead / RATE + second) * FPS))
+    def frame(second: int) -> int:
+        return int(round((lead / RATE + second) * FPS))
+
     db, vectors = [], []
     for second in range(seconds):
         a, b = frame(second), frame(second + 1)
@@ -82,7 +84,7 @@ def compute(path: Path) -> Features:
             parts.append(_block(samples, before * RATE, start, seconds))
     if not parts:
         return Features(np.zeros(0), np.zeros((0, 27)), np.zeros(0))
-    db, vectors, onset = (np.concatenate(p) for p in zip(*parts))
+    db, vectors, onset = (np.concatenate(p) for p in zip(*parts, strict=True))
     return Features(db, vectors.astype("float32"), onset.astype("float32"))
 
 

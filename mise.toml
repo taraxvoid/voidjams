@@ -1,0 +1,3 @@
+# Runs the hooks in lefthook.yml. Python tools are pinned in pyproject.toml.
+[tools]
+lefthook = "2.2.2"

@@ -13,7 +13,11 @@ dependencies = [
 mine = "mine.cli:main"
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "pytest",
+    "ruff==0.17.8",
+    "ty==1.5.0",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -21,3 +25,18 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mine"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["site"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# The formatter wraps code; what it leaves long is strings.
+ignore = ["E501"]
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.environment]
+extra-paths = ["tests"] # pytest puts it on the path, so tests import each other
