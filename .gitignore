@@ -167,6 +167,7 @@ __pycache__/
 # mine
 mine.toml
 .mine/
+__marimo__/
 
 # Cloudflare local state
 .cloudflare/
