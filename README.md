@@ -35,6 +35,14 @@ uv run mine play "path/to/Live Project" 12 57 203
 uv run mine play "path/to/Live Project" --category unique --track TD3 --limit 5
 ```
 
+Tune the settings by eye and ear in a [marimo](https://marimo.io) notebook. It
+looks for Live projects in `raw/`, re-picks clips as you move the controls, plays
+them, and writes `mine.toml` when you ask it to.
+
+```
+uv run --with marimo marimo edit tune.py
+```
+
 Tempo is estimated from the percussion track and can drift from the truth. Set it
 by hand with `tempo` in `mine.toml`.
 
