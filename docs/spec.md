@@ -99,3 +99,17 @@ Deliver a README with setup and the exact commands, plus tests on short syntheti
 
 Asking me for the `inventory` output (write that command first), and where the stems live.
 
+## Amendments
+
+Decisions made during milestone 1. Where they differ from the text above, these apply.
+
+- **Upvotes (4):** Shift plus `1`-`5` means strong upvote and file under that mood.
+- **Titles (7):** generated from track and time, and can be overridden when publishing.
+- **Silence (3.1):** an absolute floor of -60 dBFS, adjustable in config.
+- **Playback (10):** `mine play` is part of milestone 1.
+- **Unpublish (8):** the README says that `unpublish` can't recall downloads or CC grants.
+- **Tempo (3.1):** tempo changes within a take, so BPM is set per section, not once per session.
+- **Levels (3.3):** sources and WAV exports are left alone. Previews and published audio peak at -1 dBFS.
+- **Clip IDs (3.4):** the take is part of the ID, as two takes can share a track and timestamp.
+- **Uploads (8):** section zips are split into parts under the 300 MB upload limit of `cf r2 objects put`.
+- **Votes (7):** votes are saved locally first and should sync to D1 later. The sync design is open.
