@@ -71,7 +71,9 @@ def test_onset_clock_does_not_drift_across_blocks(tmp_path):
 def test_takes_with_different_tracks(tmp_path):
     for name, freq in [("a", 220), ("b", 330), ("c", 440)]:
         sf.write(tmp_path / f"{name}.wav", tone(freq, 60), RATE)
-    live_set(tmp_path / "set.als", {"A": ["a.wav", "a.wav"], "B": ["b.wav", None], "C": [None, "c.wav"]})
+    live_set(
+        tmp_path / "set.als", {"A": ["a.wav", "a.wav"], "B": ["b.wav", None], "C": [None, "c.wav"]}
+    )
     config = Config(min_ensemble_tracks=2, candidates=10)
 
     found = detect.run(tmp_path, config, tmp_path / "out", say=lambda _: None)

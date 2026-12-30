@@ -1,6 +1,7 @@
 import gzip
 
 import numpy as np
+import pytest
 import soundfile as sf
 
 from mine import inventory
@@ -18,7 +19,9 @@ def live_set(path, tracks):
     for name, files in tracks.items():
         slots = "".join(
             f'<ClipSlot><AudioClip><SampleRef><FileRef><RelativePath Value="{f}"/>'
-            "</FileRef></SampleRef></AudioClip></ClipSlot>" if f else "<ClipSlot/>"
+            "</FileRef></SampleRef></AudioClip></ClipSlot>"
+            if f
+            else "<ClipSlot/>"
             for f in files
         )
         xml += (
@@ -52,3 +55,10 @@ def test_full_scale_frames_counted(tmp_path):
 
     assert entry.full_scale_frames == 3
     assert entry.peak == 1.0
+
+
+def test_unknown_set_format_names_what_is_missing(tmp_path):
+    (tmp_path / "set.als").write_bytes(gzip.compress(b"<Ableton><LiveSet/></Ableton>"))
+
+    with pytest.raises(ValueError, match="no LiveSet/Tracks in Ableton"):
+        inventory.scenes(tmp_path / "set.als")

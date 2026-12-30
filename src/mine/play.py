@@ -10,7 +10,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from mine.detect import Candidate
-from mine.inventory import audio_files, load_set
+from mine.inventory import audio_files, child, load_set, value
 
 TARGET_DB = -18.0
 CEILING_DB = -1.0
@@ -23,14 +23,13 @@ def pans(project: Path) -> dict[str, float]:
     result = {}
     for als in project.glob("*.als"):
         root = load_set(als)
-        for track in root.find("LiveSet/Tracks"):
+        for track in child(root, "LiveSet/Tracks"):
             pan = track.find("DeviceChain/Mixer/Pan/Manual")
             slots = track.find("DeviceChain/MainSequencer/ClipSlotList")
             if pan is None or slots is None:
                 continue
             for clip in slots.iter("AudioClip"):
-                ref = clip.find("SampleRef/FileRef/RelativePath")
-                result[ref.get("Value")] = float(pan.get("Value"))
+                result[value(clip, "SampleRef/FileRef/RelativePath")] = float(pan.attrib["Value"])
     return result
 
 
@@ -39,7 +38,7 @@ def mix(paths: list[Path], start: float, end: float, pan: list[float] | None = N
     out_rate = max(sf.info(p).samplerate for p in paths)
     length = int(round((end - start) * out_rate))
     total = np.zeros((length, 2), "float32")
-    for path, position in zip(paths, pan or [0.0] * len(paths)):
+    for path, position in zip(paths, pan or [0.0] * len(paths), strict=True):
         with sf.SoundFile(path) as audio:
             rate = audio.samplerate
             audio.seek(int(round(start * rate)))
@@ -55,7 +54,9 @@ def mix(paths: list[Path], start: float, end: float, pan: list[float] | None = N
     rms = float(np.sqrt(np.mean(total**2)))
     peak = float(np.abs(total).max())
     if rms > 0:
-        gain = min(TARGET_DB - 20 * math.log10(rms), MAX_GAIN_DB, CEILING_DB - 20 * math.log10(peak))
+        gain = min(
+            TARGET_DB - 20 * math.log10(rms), MAX_GAIN_DB, CEILING_DB - 20 * math.log10(peak)
+        )
         total = total * 10 ** (gain / 20)
     ramp = np.linspace(0, 1, min(int(FADE_SECONDS * rate), len(total)), dtype="float32")[:, None]
     total[: len(ramp)] *= ramp

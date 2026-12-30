@@ -1,0 +1,13 @@
+# Tools come from the dev group in pyproject.toml, through uv.
+pre-commit:
+  parallel: true
+  commands:
+    ruff-check:
+      glob: "*.py"
+      run: uv run --quiet ruff check --force-exclude {staged_files}
+    ruff-format:
+      glob: "*.py"
+      run: uv run --quiet ruff format --check --force-exclude {staged_files}
+    ty:
+      glob: "*.py"
+      run: uv run --quiet ty check

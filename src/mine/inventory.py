@@ -36,6 +36,18 @@ def load_set(als: Path) -> ET.Element:
     return ET.fromstring(gzip.decompress(als.read_bytes()))  # nosec B314
 
 
+def child(parent: ET.Element, path: str) -> ET.Element:
+    """An element every Live set has, or an error naming the one that is missing."""
+    found = parent.find(path)
+    if found is None:
+        raise ValueError(f"unexpected Live set format: no {path} in {parent.tag}")
+    return found
+
+
+def value(parent: ET.Element, path: str) -> str:
+    return child(parent, path).attrib["Value"]
+
+
 def audio_files(project: Path) -> dict[str, Path]:
     """Every audio file, keyed by its path inside the project."""
     return {
@@ -49,14 +61,14 @@ def scenes(als: Path) -> dict[str, list[tuple[int, str]]]:
     """Map a project-relative path to each (scene, track) that plays it."""
     root = load_set(als)
     found: dict[str, list[tuple[int, str]]] = defaultdict(list)
-    for track in root.find("LiveSet/Tracks"):
+    for track in child(root, "LiveSet/Tracks"):
         slots = track.find("DeviceChain/MainSequencer/ClipSlotList")
         if slots is None:
             continue
-        name = track.find("Name/EffectiveName").get("Value")
+        name = value(track, "Name/EffectiveName")
         for index, slot in enumerate(slots):
             for clip in slot.iter("AudioClip"):
-                path = clip.find("SampleRef/FileRef/RelativePath").get("Value")
+                path = value(clip, "SampleRef/FileRef/RelativePath")
                 if (index, name) not in found[path]:
                     found[path].append((index, name))
     return found
@@ -84,8 +96,17 @@ def scan(project: Path) -> list[Entry]:
         peak, hot = levels(path)
         for scene, track in placed.get(key) or [(None, None)]:
             entries.append(
-                Entry(path.name, track, scene, info.channels, info.samplerate,
-                      info.subtype, info.frames, peak, hot)
+                Entry(
+                    path.name,
+                    track,
+                    scene,
+                    info.channels,
+                    info.samplerate,
+                    info.subtype,
+                    info.frames,
+                    peak,
+                    hot,
+                )
             )
     return entries
 

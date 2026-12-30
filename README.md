@@ -53,8 +53,13 @@ bun run db:query "SELECT * FROM clips"
 Schema changes go in a new numbered file in `site/migrations`. Unpublished clips
 stay in `.mine/mine.db`.
 
-## Tests
+## Checks
 
 ```
 uv run pytest -q
+uv run ruff check
+uv run ruff format --check
+uv run ty check
 ```
+
+`lefthook.yml` runs ruff and ty before each commit.

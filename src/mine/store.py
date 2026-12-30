@@ -68,8 +68,18 @@ def save(path: Path, project: Path, candidates: list[Candidate]) -> None:
                     "INSERT INTO clips VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                     " ON CONFLICT (id) DO UPDATE SET bpm = excluded.bpm,"
                     " bpm_source = excluded.bpm_source, files = excluded.files",
-                    (key, session, item.take, item.track, start, end, rate,
-                     item.bpm, item.bpm_source, item.files),
+                    (
+                        key,
+                        session,
+                        item.take,
+                        item.track,
+                        start,
+                        end,
+                        rate,
+                        item.bpm,
+                        item.bpm_source,
+                        item.files,
+                    ),
                 )
                 db.execute(
                     "INSERT INTO picks VALUES (?, ?, ?, ?, ?)",

@@ -139,8 +139,15 @@ def analyse(
 
     def candidate(category, window, track, score, names):
         return Candidate(
-            category, window.take, track, window.start, window.end, round(float(score), 3),
-            window.bpm, window.bpm_source, "|".join(files[window.take][n] for n in names),
+            category,
+            window.take,
+            track,
+            window.start,
+            window.end,
+            round(float(score), 3),
+            window.bpm,
+            window.bpm_source,
+            "|".join(files[window.take][n] for n in names),
         )
 
     result: list[Candidate] = []
@@ -152,9 +159,7 @@ def analyse(
         ranked_unique[track] = [
             candidate("unique", items[i][0], track, scores[i], [track]) for i in order
         ]
-    weight = {
-        t: config.percussion_weight if t in config.percussion else 1.0 for t in ranked_unique
-    }
+    weight = {t: config.percussion_weight if t in config.percussion else 1.0 for t in ranked_unique}
     for track, ranked in sorted(ranked_unique.items()):
         quota = round(unique_count * weight[track] / sum(weight.values()))
         result += pick(ranked, quota)
@@ -167,14 +172,16 @@ def analyse(
         count = max(len(data[w.take]) for w in windows_only)
         scored = [
             candidate("ensemble", w, "", len(names) / count + 0.5 * r / top, names)
-            for (w, names, _), r in zip(ensemble, rarity)
+            for (w, names, _), r in zip(ensemble, rarity, strict=True)
         ]
         result += pick(sorted(scored, key=lambda c: -c.score), ensemble_count)
 
     # Drawn without looking at the detector's picks, so the comparison stays fair.
     # Seeded so sampling repeats; nothing here is security sensitive.
     rng = random.Random(config.seed)  # nosec B311
-    pool = [candidate("random", w, t, 0.0, [t]) for t, items in sorted(solo.items()) for w, _ in items]
+    pool = [
+        candidate("random", w, t, 0.0, [t]) for t, items in sorted(solo.items()) for w, _ in items
+    ]
     rng.shuffle(pool)
     result += pick(pool, random_count)
     return result
@@ -244,6 +251,6 @@ def describe(number: int, item: Candidate) -> str:
     where = "sample" if item.take < 0 else f"scene {item.take}"
     tempo = f"{item.bpm:g} bpm" if item.bpm else "-"
     return (
-        f"{number:4d}  {item.category:8} {item.track or f"{item.files.count(chr(124)) + 1} tracks":12} {where:8} "
+        f"{number:4d}  {item.category:8} {item.track or f'{item.files.count(chr(124)) + 1} tracks':12} {where:8} "
         f"{clock(item.start)} to {clock(item.end)}  {tempo:9} score {item.score:g}"
     )
