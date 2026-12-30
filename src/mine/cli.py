@@ -14,7 +14,9 @@ def main() -> None:
     hearing = commands.add_parser("play", help="listen to candidates, Ctrl-C stops")
     for command in (listing, finding, hearing):
         command.add_argument("project", type=Path, help="Live project folder")
-    finding.add_argument("--config", type=Path, help="TOML settings (default: mine.toml if present)")
+    finding.add_argument(
+        "--config", type=Path, help="TOML settings (default: mine.toml if present)"
+    )
     for command in (finding, hearing):
         command.add_argument("--out", type=Path, default=Path(".mine"), help="output folder")
     hearing.add_argument("numbers", type=int, nargs="*", help="candidate numbers")
@@ -47,7 +49,8 @@ def main() -> None:
             items = [(n, found[n]) for n in args.numbers]
         else:
             items = [
-                (n, c) for n, c in found.items()
+                (n, c)
+                for n, c in found.items()
                 if args.category in (None, c.category) and args.track in (None, c.track)
             ][: args.limit]
         try:

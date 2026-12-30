@@ -32,7 +32,10 @@ def ids(path):
 
 
 def test_round_trip(project, tmp_path):
-    items = [clip(), clip(category="ensemble", track="", files="a.wav|b.wav", bpm=None, bpm_source=None)]
+    items = [
+        clip(),
+        clip(category="ensemble", track="", files="a.wav|b.wav", bpm=None, bpm_source=None),
+    ]
 
     store.save(tmp_path / "mine.db", project, items)
 
@@ -56,7 +59,10 @@ def test_one_clip_can_be_a_detector_pick_and_a_random_pick(project, tmp_path):
     store.save(tmp_path / "mine.db", project, items)
 
     assert len(ids(tmp_path / "mine.db")) == 1
-    assert [c.category for c in store.load(tmp_path / "mine.db", project).values()] == ["unique", "random"]
+    assert [c.category for c in store.load(tmp_path / "mine.db", project).values()] == [
+        "unique",
+        "random",
+    ]
 
 
 def test_takes_and_equal_length_samples_stay_distinct(project, tmp_path):

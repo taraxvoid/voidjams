@@ -19,7 +19,9 @@ def live_set(path, tracks):
     for name, files in tracks.items():
         slots = "".join(
             f'<ClipSlot><AudioClip><SampleRef><FileRef><RelativePath Value="{f}"/>'
-            "</FileRef></SampleRef></AudioClip></ClipSlot>" if f else "<ClipSlot/>"
+            "</FileRef></SampleRef></AudioClip></ClipSlot>"
+            if f
+            else "<ClipSlot/>"
             for f in files
         )
         xml += (

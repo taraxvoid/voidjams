@@ -96,8 +96,17 @@ def scan(project: Path) -> list[Entry]:
         peak, hot = levels(path)
         for scene, track in placed.get(key) or [(None, None)]:
             entries.append(
-                Entry(path.name, track, scene, info.channels, info.samplerate,
-                      info.subtype, info.frames, peak, hot)
+                Entry(
+                    path.name,
+                    track,
+                    scene,
+                    info.channels,
+                    info.samplerate,
+                    info.subtype,
+                    info.frames,
+                    peak,
+                    hot,
+                )
             )
     return entries
 

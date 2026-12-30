@@ -54,7 +54,9 @@ def mix(paths: list[Path], start: float, end: float, pan: list[float] | None = N
     rms = float(np.sqrt(np.mean(total**2)))
     peak = float(np.abs(total).max())
     if rms > 0:
-        gain = min(TARGET_DB - 20 * math.log10(rms), MAX_GAIN_DB, CEILING_DB - 20 * math.log10(peak))
+        gain = min(
+            TARGET_DB - 20 * math.log10(rms), MAX_GAIN_DB, CEILING_DB - 20 * math.log10(peak)
+        )
         total = total * 10 ** (gain / 20)
     ramp = np.linspace(0, 1, min(int(FADE_SECONDS * rate), len(total)), dtype="float32")[:, None]
     total[: len(ramp)] *= ramp
